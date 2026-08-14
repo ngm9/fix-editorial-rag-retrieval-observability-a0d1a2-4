@@ -41,6 +41,14 @@ def extract_citations(chunks: list[dict]) -> list[str]:
             citations.append(source)
     return citations
 
+def estimate_prompt_tokens(question:str , chunks:list[dict]) -> int:
+    prompt = build_prompt(question,chunks)
+    try:
+        import tiktoken
+        encoding = tiktoken.encoding_for_model(MODEL)
+        return len(encoding.encode(prompt))
+    except Execution:
+        return max(1,len(prompt) // 4)
 
 def generate_answer(question: str, chunks: list[dict]) -> tuple[str, list[str]]:
     if not chunks:

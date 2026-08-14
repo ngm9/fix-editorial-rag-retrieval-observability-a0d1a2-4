@@ -60,7 +60,7 @@ def retrieve_chunks(
             "metadata": metadata,
             "similarity": float(similarity),
         })
-
+        results = [r for r in results if r["similariy"] >= SIMILARITY_THRESHOLD]
     return results
 
 
@@ -73,15 +73,17 @@ def get_chunks_for_request(chunk_ids: list[int]) -> list[dict]:
         for chunk_id in chunk_ids:
             with conn.cursor() as cur:
                 cur.execute(
-                    "SELECT id, source, chunk_text, metadata FROM article_chunks WHERE id = %s",
+                    "SELECT id, source, chunk_text, metadata FROM article_chunks WHERE id = ANY(%s)",
                     (chunk_id,),
                 )
                 row = cur.fetchone()
-                if row:
-                    results.append({
+            by_id = {
+                row[0]:{
                         "id": row[0],
                         "source": row[1],
                         "chunk_text": row[2],
                         "metadata": row[3],
-                    })
-    return results
+                    }
+                for row in rows
+            }
+    return [by_id[x] for x in chunk_ids if x in by_id]

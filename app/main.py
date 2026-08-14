@@ -7,9 +7,10 @@ from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException, Query
 from pydantic import BaseModel
 
-from app.generation import generate_answer
+from app.generation import generate_answer , estimate_prompt_tokens
 from app.retrieval import retrieve_chunks, get_chunks_for_request
-
+import time
+import json
 load_dotenv()
 
 logging.basicConfig(
@@ -57,9 +58,28 @@ def answer_research_question(body: ResearchRequest):
 
     request_id = str(uuid.uuid4())
 
+    retrieval_start = time.perf_counter()
     chunks = retrieve_chunks(body.question, top_k=body.top_k)
+    retrieval_ms = (time.perf_counter() - retrieval_start) * 1000
 
+
+    generation_start = time.perf_counter()
     answer, citations = generate_answer(body.question, chunks)
+    generation_ms = (time.perf_counter() - generation_start) * 1000
+
+    prompt_tokens = estimate_prompt_tokens(body.question,chunks)
+    chunk_ids = [c.get("id") for c in chunks]
+
+    logger.info(json.dumps({
+        "event":"research_answer",
+        "request_id": request_id,
+        "retrieval_ms":round(retrieval_ms,2),
+        "generation_ms":round(generation_ms,2),
+        "prompt_tokens":prompt_tokens,
+        "chunk_ids":chunk_ids,
+        "timestamp":datetime.utcnow().isoformat()
+    }))
+
 
     _request_store[request_id] = chunks
 

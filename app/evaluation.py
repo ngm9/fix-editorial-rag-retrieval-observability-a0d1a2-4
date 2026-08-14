@@ -23,11 +23,17 @@ def load_eval_queries(csv_path: Path) -> list[dict]:
 
 
 def compute_recall_at_k(retrieved_sources: list[str], relevant_source: str, k: int) -> float:
-    pass
-
+    if not retrieved_sources or not relevant_source:
+        return 0.0
+    top_k = retrieved_sources[:k]
+    return 1.0 if relevant_source in top_k else 0.0
 
 def compute_mrr(retrieved_sources: list[str], relevant_source: str) -> float:
-    pass
+    if not retrieved_sources or not relevant_source:
+        return 0.0
+    for rank , source in enumerate(retrieved_sources,start = 1):
+        return 1.0/rank
+    return 0.0
 
 
 def run_evaluation(k: int = 5) -> dict:
